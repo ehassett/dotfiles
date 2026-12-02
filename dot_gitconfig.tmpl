@@ -11,6 +11,9 @@
 
 [push]
 	autoSetupRemote = true
+[core]
+	# Global hooks: gitleaks on pre-commit, then each repo's own .git/hooks
+	hooksPath = ~/.config/git/hooks
 
 {{- if and (eq .chezmoi.os "darwin") (ne $company "") }}
 # Load based on directory

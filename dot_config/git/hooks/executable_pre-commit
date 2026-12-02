@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Global git hook dispatcher, used via core.hooksPath = ~/.config/git/hooks.
+#
+# A global hooksPath makes git skip each repo's own .git/hooks/, so every hook in
+# this folder hands off to the repo's hook of the same name if one exists.
+# pre-commit also runs a gitleaks scan of the staged changes first.
+#
+# Other hook names (commit-msg, pre-push, ...) are symlinks to this file.
+# Bypass once: SKIP_GITLEAKS=1 git commit ...  (or git commit --no-verify to skip all hooks)
+set -euo pipefail
+
+hook="$(basename "$0")"
+
+if [[ "$hook" == pre-commit && -z "${SKIP_GITLEAKS:-}" ]]; then
+  if command -v gitleaks >/dev/null 2>&1; then
+    if ! gitleaks git --pre-commit --staged --redact --no-banner --log-level warn --verbose; then
+      echo >&2
+      echo "gitleaks found possible secrets in the staged changes (shown redacted above)." >&2
+      echo "Remove them, or if it's a false positive: SKIP_GITLEAKS=1 git commit ..." >&2
+      exit 1
+    fi
+  else
+    echo "warning: gitleaks not installed; skipping secret scan (brew install gitleaks)" >&2
+  fi
+fi
+
+# Hand off to the repo's own hook (also covers worktrees via the common git dir).
+repo_hooks="$(git rev-parse --git-common-dir 2>/dev/null)/hooks"
+global_hooks="$(cd "$(dirname "$0")" && pwd -P)"
+if [[ -d "$repo_hooks" && "$(cd "$repo_hooks" && pwd -P)" != "$global_hooks" ]]; then
+  if [[ -x "$repo_hooks/$hook" ]]; then
+    exec "$repo_hooks/$hook" "$@"
+  fi
+fi
+exit 0
