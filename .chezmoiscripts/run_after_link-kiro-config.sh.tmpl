@@ -1,0 +1,62 @@
+{{- $remote := get . "work_config_repo" | default "" -}}
+{{- if and (eq .chezmoi.os "darwin") (ne (get . "company" | default "") "") -}}
+#!/bin/bash
+# Link Kiro config to the private work config repo on work machines.
+# The repo URL is the work_config_repo value in your local chezmoi config.
+# Runs on every apply and stays quiet unless it changes something. Clones the
+# repo if it's missing but never pulls, so local work is never touched.
+# Anything already at a link path is moved to /tmp before linking.
+set -euo pipefail
+
+WORK="$HOME/{{ .company }}"
+REPO="$WORK/.config"
+REMOTE={{ $remote | quote }}
+BACKUP="/tmp/kiro-config-backup-$(date +%Y%m%d-%H%M%S)"
+
+if [ ! -d "$REPO/.git" ]; then
+  if [ -z "$REMOTE" ]; then
+    echo "Kiro config: $REPO missing and work_config_repo isn't set; run chezmoi init to set it."
+    exit 0
+  fi
+  echo "Cloning $REMOTE into $REPO..."
+  mkdir -p "$WORK"
+  if ! git clone -q "$REMOTE" "$REPO"; then
+    echo "warning: clone failed (GitHub SSH access?). Fix it and run chezmoi apply again." >&2
+    exit 0
+  fi
+{{- with get . "work_config_email" }}
+  git -C "$REPO" config user.email {{ . | quote }}
+{{- end }}
+fi
+
+link() { # <target> <link path>
+  local target="$1" path="$2"
+  if [ ! -e "$target" ]; then
+    echo "warning: $target is missing; skipped $path" >&2
+    return 0
+  fi
+  if [ -L "$path" ] && [ "$(readlink "$path")" = "$target" ]; then
+    return 0
+  fi
+  mkdir -p "$(dirname "$path")"
+  if [ -e "$path" ] || [ -L "$path" ]; then
+    mkdir -p "$BACKUP"
+    local name="${path#"$HOME"/}"
+    mv "$path" "$BACKUP/${name//\//_}"
+    echo "Moved existing $path to $BACKUP/"
+  fi
+  ln -s "$target" "$path"
+  echo "Linked $path -> $target"
+}
+
+K="$REPO/kiro"
+for d in steering skills workflows settings; do
+  link "$K/$d" "$HOME/.kiro/$d"
+done
+IDE="$HOME/Library/Application Support/Kiro/User"
+for f in settings.json keybindings.json snippets; do
+  link "$K/ide/$f" "$IDE/$f"
+done
+# Workspace hooks only; linking ~/.kiro/hooks too would run each hook twice in the CLI.
+link "$K/hooks" "$WORK/.kiro/hooks"
+{{ end -}}
