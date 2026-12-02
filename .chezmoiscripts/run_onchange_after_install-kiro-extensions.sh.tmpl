@@ -1,0 +1,29 @@
+{{- if and (eq .chezmoi.os "darwin") (ne (get . "company" | default "") "") -}}
+{{- $list := joinPath .chezmoi.homeDir .company ".config/kiro/ide/extensions.txt" -}}
+#!/bin/bash
+# Install Kiro IDE extensions listed in the personal repo (work machines only).
+# Re-runs whenever the list changes. extensions.txt hash: {{ if stat $list }}{{ include $list | sha256sum }}{{ else }}missing{{ end }}
+# On a new machine the repo isn't cloned yet on the first apply; run apply again.
+set -euo pipefail
+
+CLI="/Applications/Kiro.app/Contents/Resources/app/bin/code"
+LIST={{ $list | quote }}
+
+if [ ! -f "$LIST" ]; then
+  echo "Kiro extensions: $LIST not found yet; run chezmoi apply again after the repo is cloned."
+  exit 0
+fi
+if [ ! -x "$CLI" ]; then
+  echo "Kiro extensions: Kiro IDE not installed; skipping."
+  exit 0
+fi
+
+installed="$("$CLI" --list-extensions 2>/dev/null | tr '[:upper:]' '[:lower:]')"
+while IFS= read -r ext; do
+  [ -n "$ext" ] || continue
+  if ! grep -qix "$ext" <<<"$installed"; then
+    echo "Installing Kiro extension $ext..."
+    "$CLI" --install-extension "$ext" >/dev/null || echo "warning: failed to install $ext" >&2
+  fi
+done <"$LIST"
+{{ end -}}
