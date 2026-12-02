@@ -13,6 +13,14 @@
 {{- $workConfigRepo = promptStringOnce $data "work_config_repo" "Git URL of your private work config repo (blank to skip)" -}}
 {{- $workConfigEmail = promptStringOnce $data "work_config_email" "Commit email for that repo (blank for default)" -}}
 {{- end -}}
+{{- /* Clone the work config repo during init, so templates that read it work
+       on the first apply. Never pulls (the link script does); warns on failure. */ -}}
+{{- if ne $workConfigRepo "" -}}
+{{- $workDir := joinPath .chezmoi.homeDir $company ".config" -}}
+{{- if not (stat $workDir) -}}
+{{- output "sh" "-c" "mkdir -p \"$(dirname \"$2\")\" && git clone -q \"$1\" \"$2\" && { [ -z \"$3\" ] || git -C \"$2\" config user.email \"$3\"; } || echo 'warning: work config clone failed; fix access and run chezmoi init again' >&2" "sh" $workConfigRepo $workDir $workConfigEmail -}}
+{{- end -}}
+{{- end -}}
 
 [data]
   name = {{ $name | quote }}

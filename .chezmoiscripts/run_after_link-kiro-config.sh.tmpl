@@ -1,32 +1,35 @@
-{{- $remote := get . "work_config_repo" | default "" -}}
 {{- if and (eq .chezmoi.os "darwin") (ne (get . "company" | default "") "") -}}
 #!/bin/bash
-# Link Kiro config to the private work config repo on work machines.
-# The repo URL is the work_config_repo value in your local chezmoi config.
-# Runs on every apply and stays quiet unless it changes something. Clones the
-# repo if it's missing but never pulls, so local work is never touched.
-# Anything already at a link path is moved to /tmp before linking.
+# Sync and link the private work config repo on work machines. Runs on every
+# apply and stays quiet unless it changes something.
+# - The repo is cloned by `chezmoi init` (see .chezmoi.toml.tmpl), so templates
+#   that read it work on the first apply.
+# - Pull: fast-forward only, and only when the working tree is clean, so local
+#   work is never touched. Pulled changes to files chezmoi reads (e.g. the
+#   Keychain list) take effect on the next apply.
+# - Anything already at a link path is moved to /tmp before linking.
 set -euo pipefail
 
 WORK="$HOME/{{ .company }}"
 REPO="$WORK/.config"
-REMOTE={{ $remote | quote }}
 BACKUP="/tmp/kiro-config-backup-$(date +%Y%m%d-%H%M%S)"
 
 if [ ! -d "$REPO/.git" ]; then
-  if [ -z "$REMOTE" ]; then
-    echo "Kiro config: $REPO missing and work_config_repo isn't set; run chezmoi init to set it."
-    exit 0
+  echo "Work config: $REPO is missing. Run chezmoi init to clone it (needs work_config_repo set)."
+  exit 0
+fi
+
+if [ -z "$(git -C "$REPO" status --porcelain)" ] && git -C "$REPO" rev-parse -q --verify '@{u}' >/dev/null; then
+  before="$(git -C "$REPO" rev-parse HEAD)"
+  if GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=10" GIT_TERMINAL_PROMPT=0 \
+      git -C "$REPO" pull -q --ff-only 2>/dev/null; then
+    after="$(git -C "$REPO" rev-parse HEAD)"
+    [ "$before" = "$after" ] || echo "Work config: pulled $(git -C "$REPO" rev-list --count "$before..$after") commit(s)."
+  else
+    echo "warning: work config pull failed (offline, or diverged from origin); left as is." >&2
   fi
-  echo "Cloning $REMOTE into $REPO..."
-  mkdir -p "$WORK"
-  if ! git clone -q "$REMOTE" "$REPO"; then
-    echo "warning: clone failed (GitHub SSH access?). Fix it and run chezmoi apply again." >&2
-    exit 0
-  fi
-{{- with get . "work_config_email" }}
-  git -C "$REPO" config user.email {{ . | quote }}
-{{- end }}
+elif [ -n "$(git -C "$REPO" status --porcelain)" ]; then
+  echo "Work config: local changes in $REPO; skipped pull."
 fi
 
 link() { # <target> <link path>
