@@ -37,6 +37,10 @@ asdf = [
 ]
 npm = ["prettier"]
 
+# Work machines only (company is set in chezmoi data).
+[packages.darwin.work]
+casks = ["kiro-cli"]
+
 [packages.linux]
 apt = [
   "ca-certificates",
