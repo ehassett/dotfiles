@@ -23,7 +23,7 @@ cask {{ . | quote }}
 {{ end -}}
 {{ if ne (get . "company" | default "") "" -}}
 {{ range .packages.darwin.work.casks -}}
-cask {{ . | quote }}
+cask {{ . | quote }}, args: { adopt: true }
 {{ end -}}
 {{ end -}}
 EOF
