@@ -1,0 +1,55 @@
+{{- $company := get . "company" | default "" -}}
+{{- $kc := joinPath .chezmoi.homeDir $company ".config/keychain.toml" -}}
+{{- if and (eq .chezmoi.os "darwin") (ne $company "") (stat $kc) -}}
+{{- $cfg := include $kc | fromToml -}}
+#!/bin/bash
+# Check work Keychain secrets listed in the private work config repo
+# (keychain.toml). Runs on every apply and stays quiet unless something needs
+# attention:
+#   missing            -> offer to add it
+#   no set date        -> print the command to add one
+#   near/over max age  -> warn, then offer to store a rotated value
+# Each item's Keychain comment holds the date it was set: set:YYYY-MM-DD
+set -uo pipefail
+today="$(date +%Y-%m-%d)"
+
+ask() { # <question> -> 0 if yes
+  local a=""
+  [ -r /dev/tty ] || return 1
+  read -r -p "  $1 [y/N] " a </dev/tty || return 1
+  [[ "$a" =~ ^[Yy] ]]
+}
+
+store() { # <service>
+  echo "  Paste the value when prompted (input is hidden)."
+  security add-generic-password -U -a "$USER" -s "$1" -j "set:$today" -w </dev/tty \
+    && echo "  Stored with set:$today. Restart Kiro (and open a new terminal) to pick it up."
+}
+
+check() { # <service> <env> <max_age_days> <note>
+  local svc="$1" env="$2" max="$3" note="$4" attrs set age
+  if ! attrs="$(security find-generic-password -s "$svc" 2>/dev/null)"; then
+    echo "Keychain: '$svc' is missing ($note, exported as $env)."
+    ask "Add it now?" && store "$svc"
+    return 0
+  fi
+  set="$(sed -n 's/.*"icmt"<blob>="set:\([0-9-]*\)".*/\1/p' <<<"$attrs")"
+  if [ -z "$set" ]; then
+    echo "Keychain: '$svc' has no set date. Add one with:"
+    echo "  security add-generic-password -U -a \"\$USER\" -s $svc -j set:YYYY-MM-DD -w"
+    return 0
+  fi
+  age=$(( ( $(date +%s) - $(date -j -f %Y-%m-%d "$set" +%s) ) / 86400 ))
+  if [ "$age" -ge "$max" ]; then
+    echo "Keychain: '$svc' was set $set ($age days ago, max $max). Rotate it at the source, then store the new value."
+    ask "Store a new value now?" && store "$svc"
+  elif [ "$age" -ge $(( max - 14 )) ]; then
+    echo "Keychain: '$svc' reaches its $max-day limit in $(( max - age )) days ($note)."
+  fi
+  return 0
+}
+
+{{ range $cfg.items -}}
+check {{ .service | quote }} {{ .env | quote }} {{ get . "max_age_days" | default (get $cfg "max_age_days" | default 180) }} {{ get . "note" | default .service | quote }}
+{{ end -}}
+{{ end -}}

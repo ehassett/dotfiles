@@ -21,6 +21,11 @@ brew {{ . | quote }}
 {{ range .packages.darwin.casks -}}
 cask {{ . | quote }}
 {{ end -}}
+{{ if ne (get . "company" | default "") "" -}}
+{{ range .packages.darwin.work.casks -}}
+cask {{ . | quote }}, args: { adopt: true }
+{{ end -}}
+{{ end -}}
 EOF
 
 echo "Installing asdf plugins..."

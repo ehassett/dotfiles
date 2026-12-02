@@ -1,0 +1,22 @@
+{{- $company := get . "company" | default "" -}}
+{{- $kc := joinPath .chezmoi.homeDir $company ".config/keychain.toml" -}}
+# Login-shell environment, read once per login. Kiro IDE reads the login
+# environment at startup, so secrets it needs (e.g. MCP keys) go here.
+{{- if and (eq .chezmoi.os "darwin") (ne $company "") (stat $kc) }}
+
+# Work secrets from the macOS Keychain, listed in the private work config repo
+# (keychain.toml). Warns, doesn't fail, if an item is missing.
+_keychain_export() { # <ENV_VAR> <keychain-service>
+  [[ -n "${(P)1-}" ]] && return
+  local v
+  if v="$(security find-generic-password -s "$2" -w 2>/dev/null)"; then
+    export "$1=$v"
+  else
+    echo "warning: Keychain item '$2' not found ($1 unset)" >&2
+  fi
+}
+{{ range (include $kc | fromToml).items -}}
+_keychain_export {{ .env }} {{ .service | quote }}
+{{ end -}}
+unfunction _keychain_export
+{{- end }}

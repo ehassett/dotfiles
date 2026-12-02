@@ -11,6 +11,7 @@ brews = [
   "eza",
   "ffmpeg",
   "gh",
+  "gitleaks",
   "granted",
   "jq",
   "keychain",
@@ -35,6 +36,11 @@ asdf = [
   { name = "terraform", version = "latest:1.5" },
 ]
 npm = ["prettier"]
+
+# Work machines only (company is set in chezmoi data).
+[packages.darwin.work]
+# Installed with --adopt so an existing manual install is taken over in place.
+casks = ["kiro", "kiro-cli"]
 
 [packages.linux]
 apt = [
