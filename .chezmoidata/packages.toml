@@ -1,6 +1,7 @@
 [packages.darwin]
 brews = [
   "act",
+  "actionlint",
   "antidote",
   "asdf",
   "awscli",
@@ -15,6 +16,7 @@ brews = [
   "granted",
   "jq",
   "keychain",
+  "shellcheck",
   "starship",
   "tailscale",
   "tcptraceroute",
