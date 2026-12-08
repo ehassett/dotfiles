@@ -47,6 +47,11 @@ export DEVDIR="$HOME/Developer"
 
 {{- if ne $company "" }}
 export COMPDIR="$HOME/{{ $company }}"
+
+# spacectl profile login: skip the endpoint and method prompts. The Spacelift
+# account is the company name, lowercase with no spaces.
+export SPACECTL_LOGIN_ENDPOINT="https://{{ $company | lower | replace " " "" }}.app.spacelift.io"
+export SPACECTL_LOGIN_METHOD="browser"
 {{- end }}
 
 # load homebrew
