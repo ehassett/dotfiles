@@ -27,6 +27,7 @@ casks = [
   "iterm2",
   "maccy",
   "postman",
+  "session-manager-plugin",
   "spacelift-io/spacelift/spacectl",
   "tailscale-app",
   "visual-studio-code",
