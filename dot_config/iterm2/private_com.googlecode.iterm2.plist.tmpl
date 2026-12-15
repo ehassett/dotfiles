@@ -815,7 +815,7 @@
 			<key>Window Type</key>
 			<integer>0</integer>
 			<key>Working Directory</key>
-			<string>/Users/ehassett</string>
+			<string>{{ .chezmoi.homeDir | html }}</string>
 		</dict>
 		<dict>
 			<key>ASCII Anti Aliased</key>
@@ -1185,6 +1185,8 @@
 				<key>Red Component</key>
 				<real>0.14513972401618958</real>
 			</dict>
+			<key>Load Shell Integration Automatically</key>
+			<true/>
 			<key>Match Background Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -1283,7 +1285,7 @@
 			<key>Window Type</key>
 			<integer>0</integer>
 			<key>Working Directory</key>
-			<string>/Users/ehassett</string>
+			<string>{{ .chezmoi.homeDir | html }}</string>
 		</dict>
 	</array>
 	<key>NotifyOnlyForCriticalShellIntegrationUpdates</key>

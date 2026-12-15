@@ -4,7 +4,7 @@
 set -euo pipefail
 
 # Re-run this onchange script whenever the managed profile payload changes.
-# profile-sha256: {{ include "dot_config/iterm2/default-profile.json" | sha256sum }}
+# profile-sha256: {{ includeTemplate "dot_config/iterm2/default-profile.json.tmpl" . | sha256sum }}
 
 PROFILE_PATH="$HOME/.config/iterm2/default-profile.json"
 PLIST_PATH="$HOME/.config/iterm2/com.googlecode.iterm2.plist"
@@ -32,6 +32,7 @@ PROFILE_PATH="$PROFILE_PATH" PLIST_PATH="$PLIST_PATH" python3 <<'PY'
 import json
 import os
 import plistlib
+import subprocess
 import tempfile
 import uuid
 
@@ -100,7 +101,12 @@ with tempfile.NamedTemporaryFile("wb", delete=False, dir=os.path.dirname(plist_p
 	plistlib.dump(plist, tmp, fmt=plistlib.FMT_XML, sort_keys=False)
 	tmp_path = tmp.name
 
-os.replace(tmp_path, plist_path)
+try:
+	subprocess.run(["/usr/bin/plutil", "-convert", "xml1", tmp_path], check=True)
+	os.replace(tmp_path, plist_path)
+finally:
+	if os.path.exists(tmp_path):
+		os.unlink(tmp_path)
 print(f"Applied iTerm profile '{name}' and set it as default.")
 PY
 {{- end }}
