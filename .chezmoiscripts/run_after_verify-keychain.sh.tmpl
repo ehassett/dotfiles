@@ -7,7 +7,7 @@
 {{- $defaultMax = get $cfg "max_age_days" -}}
 {{- end -}}
 #!/bin/bash
-# Check work Keychain secrets listed in the private work config repo
+# Verify work Keychain secrets listed in the private work config repo
 # (keychain.toml). Runs on every apply and stays quiet unless something needs
 # attention:
 #   missing            -> offer to add it

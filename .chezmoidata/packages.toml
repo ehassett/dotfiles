@@ -34,10 +34,10 @@ casks = [
   "visual-studio-code",
 ]
 asdf = [
-  { name = "golang", version = "latest:1.26" },
-  { name = "nodejs", version = "latest:24" },
-  { name = "opentofu", version = "latest:1.13" },
-  { name = "terraform", version = "latest:1.5" },
+  { name = "golang", version = "1.26.12" },
+  { name = "nodejs", version = "24.21.0" },
+  { name = "opentofu", version = "1.13.11" },
+  { name = "terraform", version = "1.5.7" },
 ]
 npm = ["prettier"]
 

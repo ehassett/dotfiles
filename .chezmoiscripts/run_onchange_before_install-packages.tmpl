@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 {{ if eq .chezmoi.os "darwin" -}}
 export GOBIN="$HOME/.local/bin"
@@ -27,16 +28,6 @@ cask {{ . | quote }}, args: { adopt: true }
 {{ end -}}
 {{ end -}}
 EOF
-
-echo "Installing asdf plugins..."
-{{ range .packages.darwin.asdf -}}
-asdf plugin add {{ .name }} \
-  && asdf install {{ .name }} {{ .version }} \
-  && asdf set -u {{ .name }} {{ .version }}
-{{ end }}
-
-echo "Installing global npm packages..."
-npm install -g {{ range .packages.darwin.npm -}}{{ . | quote }} {{ end }}
 
 {{- else if eq .chezmoi.os "linux" -}}
 mkdir -p "$HOME/.local/bin"

@@ -10,18 +10,18 @@ PROFILE_PATH="$HOME/.config/iterm2/default-profile.json"
 PLIST_PATH="$HOME/.config/iterm2/com.googlecode.iterm2.plist"
 
 if ! command -v python3 >/dev/null 2>&1; then
-	echo "Skipping iTerm profile apply (python3 not found)."
-	exit 0
+	echo "iTerm profile apply: python3 not found; retry on the next apply." >&2
+	exit 1
 fi
 
 if [ ! -f "$PROFILE_PATH" ]; then
-	echo "Skipping iTerm profile apply (missing profile file: $PROFILE_PATH)."
-	exit 0
+	echo "iTerm profile apply: missing profile file: $PROFILE_PATH; retry on the next apply." >&2
+	exit 1
 fi
 
 if [ ! -f "$PLIST_PATH" ]; then
-	echo "Skipping iTerm profile apply (missing iTerm plist: $PLIST_PATH)."
-	exit 0
+	echo "iTerm profile apply: missing iTerm plist: $PLIST_PATH; retry on the next apply." >&2
+	exit 1
 fi
 
 if pgrep -x "iTerm2" >/dev/null 2>&1 || pgrep -x "iTerm" >/dev/null 2>&1; then
