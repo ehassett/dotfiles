@@ -8,14 +8,22 @@
 # (keychain.toml). Warns, doesn't fail, if an item is missing.
 _keychain_export() { # <ENV_VAR> <keychain-service>
   [[ -n "${(P)1-}" ]] && return
-  local v
+  local v rc
   if v="$(security find-generic-password -a "$USER" -s "$2" -w 2>/dev/null)"; then
     export "$1=$v"
   else
-    echo "warning: Keychain item '$2' not found ($1 unset)" >&2
+    rc=$?
+    if [ "$rc" -eq 44 ]; then
+      echo "warning: Keychain item '$2' not found ($1 unset)" >&2
+    else
+      echo "warning: Keychain lookup for '$2' failed (exit $rc; $1 unset)" >&2
+    fi
   fi
 }
 {{ range (include $kc | fromToml).items -}}
+{{- if not (regexMatch "^[A-Za-z_][A-Za-z0-9_]*$" .env) -}}
+{{- fail "Invalid environment variable name in work Keychain configuration" -}}
+{{- end -}}
 _keychain_export {{ .env }} {{ .service | quote }}
 {{ end -}}
 unfunction _keychain_export
