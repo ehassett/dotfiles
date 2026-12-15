@@ -16,6 +16,7 @@ brews = [
   "granted",
   "jq",
   "keychain",
+  "neboto/tap/neboto",
   "shellcheck",
   "starship",
   "tailscale",
