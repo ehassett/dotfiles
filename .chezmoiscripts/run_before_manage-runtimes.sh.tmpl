@@ -80,6 +80,7 @@ offer_upgrade() {
   else
     line="${current%.*}"
   fi
+  echo "Checking for $tool upgrades..."
   if ! asdf plugin update "$tool"; then
     warn "could not refresh $tool; skipped upgrade check."
     return
@@ -111,6 +112,7 @@ offer_upgrade() {
       echo "3) Keep current version [default]"
     fi
     if ! read -r -p "Choice: " answer <&3; then return 0; fi
+    printf '\n'
     case "$answer" in
       1) target="$patch" ;;
       2) if [ "$patch" = "$stable" ]; then echo "Choose 1 or 3."; continue; fi; target="$stable" ;;
