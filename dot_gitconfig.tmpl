@@ -15,7 +15,7 @@
 	# Global hooks: gitleaks on pre-commit, then each repo's own .git/hooks
 	hooksPath = ~/.config/git/hooks
 
-{{- if and (eq .chezmoi.os "darwin") (ne $company "") }}
+{{- if and (eq .chezmoi.os "darwin") (get . "work_machine") }}
 # Load based on directory
 [includeIf "gitdir:~/{{ $company }}/**"]
     path = .gitconfig-work

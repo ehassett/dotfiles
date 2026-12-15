@@ -45,12 +45,12 @@ export EDITOR=$VISUAL
 {{- if eq .chezmoi.os "darwin" }}
 export DEVDIR="$HOME/Developer"
 
-{{- if ne $company "" }}
+{{- if get . "work_machine" }}
 export COMPDIR="$HOME/{{ $company }}"
+{{- end }}
 
-# spacectl profile login: skip the endpoint and method prompts. The Spacelift
-# account is the company name, lowercase with no spaces.
-export SPACECTL_LOGIN_ENDPOINT="https://{{ $company | lower | replace " " "" }}.app.spacelift.io"
+{{- if get . "spacectl_enabled" }}
+export SPACECTL_LOGIN_ENDPOINT="https://{{ .spacectl_org }}.app.spacelift.io"
 export SPACECTL_LOGIN_METHOD="browser"
 {{- end }}
 

@@ -1,0 +1,51 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+set -euo pipefail
+
+{{- if get . "work_machine" }}
+editor="Kiro"
+cli="/Applications/Kiro.app/Contents/Resources/app/bin/code"
+{{- else }}
+editor="VS Code"
+cli="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
+{{- end }}
+
+if [ ! -x "$cli" ]; then
+  echo "$editor extensions: CLI not found: $cli" >&2
+  exit 1
+fi
+
+if ! installed="$("$cli" --list-extensions)"; then
+  echo "$editor extensions: failed to list installed extensions." >&2
+  exit 1
+fi
+
+failed=0
+while IFS= read -r extension; do
+  [ -n "$extension" ] || continue
+  if ! grep -Fqix -- "$extension" <<<"$installed"; then
+    echo "Installing $editor extension $extension..."
+    if ! "$cli" --install-extension "$extension"; then
+      echo "$editor extensions: failed to install $extension; retry on the next apply." >&2
+      failed=1
+    else
+      installed="${installed}"$'\n'"$extension"
+    fi
+  fi
+done <<'EXTENSIONS'
+{{ range .extensions.shared -}}
+{{ . }}
+{{ end -}}
+{{ if get . "work_machine" -}}
+{{ range .extensions.work -}}
+{{ . }}
+{{ end -}}
+{{ else -}}
+{{ range .extensions.personal -}}
+{{ . }}
+{{ end -}}
+{{ end -}}
+EXTENSIONS
+
+exit "$failed"
+{{- end }}

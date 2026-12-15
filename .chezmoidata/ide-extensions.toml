@@ -1,0 +1,21 @@
+[extensions]
+shared = [
+  "esbenp.prettier-vscode",
+  "github.vscode-github-actions",
+  "golang.go",
+  "monokai.theme-monokai-pro-vscode",
+  "ms-python.debugpy",
+  "ms-python.python",
+  "ms-python.vscode-python-envs",
+  "opentofu.vscode-opentofu",
+  "qcz.text-power-tools",
+  "yzhang.markdown-all-in-one",
+]
+personal = [
+  "astro-build.astro-vscode",
+  "bradlc.vscode-tailwindcss",
+  "ms-python.vscode-pylance",
+  "ms-vscode.live-server",
+  "tamasfe.even-better-toml",
+]
+work = []

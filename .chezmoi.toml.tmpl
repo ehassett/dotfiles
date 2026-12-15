@@ -3,29 +3,70 @@
 {{- $email := promptStringOnce $data "email" "What is your primary email" -}}
 {{- $workEmail := "" -}}
 {{- $company := "" -}}
+{{- $workMachine := false -}}
 {{- if eq .chezmoi.os "darwin" -}}
+{{- $workMachine = promptBoolOnce $data "work_machine" "Is this a work machine" (ne (get $data "company" | default "") "") -}}
+{{- if $workMachine -}}
 {{- $workEmail = promptStringOnce $data "work_email" "What is your work email" -}}
 {{- $company = promptStringOnce $data "company" "What is your company name (full)" -}}
+{{- if or (not (regexMatch "^[A-Za-z0-9][A-Za-z0-9 ._-]*$" $company)) (ne $company (trim $company)) -}}
+{{- fail "Company must be a non-empty directory name using letters, numbers, spaces, dots, underscores, or hyphens" -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 {{- $workConfigRepo := "" -}}
 {{- $workConfigEmail := "" -}}
-{{- if ne $company "" -}}
+{{- $spacectlEnabled := false -}}
+{{- $spacectlOrg := "" -}}
+{{- if $workMachine -}}
 {{- $workConfigRepo = promptStringOnce $data "work_config_repo" "Git URL of your private work config repo (blank to skip)" -}}
+{{- if ne $workConfigRepo "" -}}
 {{- $workConfigEmail = promptStringOnce $data "work_config_email" "Commit email for that repo (blank for default)" -}}
+{{- if not (regexMatch "^(https://[^[:space:]]+|ssh://[^[:space:]]+|[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[^[:space:]]+)$" $workConfigRepo) -}}
+{{- fail "Work config repository must use an HTTPS, SSH, or user@host:path Git URL" -}}
 {{- end -}}
-{{- /* Clone the work config repo during init, so templates that read it work
-       on the first apply. Never pulls (the link script does); warns on failure. */ -}}
+{{- end -}}
+{{- end -}}
+{{- range $emailValue := list $email $workEmail $workConfigEmail -}}
+{{- if and (ne $emailValue "") (not (regexMatch "^[^[:space:]@]+@[^[:space:]@]+$" $emailValue)) -}}
+{{- fail "Email addresses must contain a local part and domain without whitespace" -}}
+{{- end -}}
+{{- end -}}
+{{- if eq .chezmoi.os "darwin" -}}
+{{- $spacectlEnabled = promptBoolOnce $data "spacectl_enabled" "Configure spacectl login" false -}}
+{{- if $spacectlEnabled -}}
+{{- $spacectlOrg = promptStringOnce $data "spacectl_org" "Spacelift organization ID (the subdomain of app.spacelift.io)" -}}
+{{- if not (regexMatch "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$" $spacectlOrg) -}}
+{{- fail "Spacelift organization ID must be a lowercase DNS label" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- /* Clone before templates read the work config; updates run during apply. */ -}}
 {{- if ne $workConfigRepo "" -}}
 {{- $workDir := joinPath .chezmoi.homeDir $company ".config" -}}
-{{- if not (stat $workDir) -}}
-{{- output "sh" "-c" "mkdir -p \"$(dirname \"$2\")\" && git clone -q \"$1\" \"$2\" && { [ -z \"$3\" ] || git -C \"$2\" config user.email \"$3\"; } || echo 'warning: work config clone failed; fix access and run chezmoi init again' >&2" "sh" $workConfigRepo $workDir $workConfigEmail -}}
-{{- end -}}
+{{- output "sh" "-c" `
+set -eu
+if [ ! -e "$2" ] && [ ! -L "$2" ]; then
+  mkdir -p "$(dirname "$2")"
+  git clone -q -- "$1" "$2"
+fi
+if [ ! -d "$2/.git" ] && [ ! -f "$2/.git" ]; then
+  echo "Work config path is not a Git repository: $2" >&2
+  exit 1
+fi
+if [ -n "$3" ]; then
+  git -C "$2" config user.email "$3"
+fi
+` "sh" $workConfigRepo $workDir $workConfigEmail -}}
 {{- end -}}
 
 [data]
   name = {{ $name | quote }}
   email = {{ $email | quote }}
+  work_machine = {{ $workMachine }}
   work_email = {{ $workEmail | quote }}
   company = {{ $company | quote }}
   work_config_repo = {{ $workConfigRepo | quote }}
   work_config_email = {{ $workConfigEmail | quote }}
+  spacectl_enabled = {{ $spacectlEnabled }}
+  spacectl_org = {{ $spacectlOrg | quote }}

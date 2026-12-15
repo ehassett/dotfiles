@@ -4,7 +4,7 @@
 
 {{- if eq .chezmoi.os "darwin" }}
 echo "Ensuring project directories exist..."
-mkdir -p "$HOME/Developer"{{ if ne $company "" }} "$HOME/{{ $company }}"{{ end }}
+mkdir -p "$HOME/Developer"{{ if get . "work_machine" }} "$HOME/{{ $company }}"{{ end }}
 {{- end }}
 
 echo "Updating Vim plugins..."

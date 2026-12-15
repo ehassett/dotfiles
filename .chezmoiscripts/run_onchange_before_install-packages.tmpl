@@ -21,7 +21,7 @@ brew {{ . | quote }}
 {{ range .packages.darwin.casks -}}
 cask {{ . | quote }}
 {{ end -}}
-{{ if ne (get . "company" | default "") "" -}}
+{{ if get . "work_machine" -}}
 {{ range .packages.darwin.work.casks -}}
 cask {{ . | quote }}, args: { adopt: true }
 {{ end -}}

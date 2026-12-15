@@ -5,7 +5,7 @@
 		"name": "Developer",
 		"path": "Developer"
 	},
-	{{ if ne $company "" -}}
+	{{ if get . "work_machine" -}}
 	{
 		"name": "{{ $company }}",
 		"path": "{{ $company }}"

@@ -1,55 +1,89 @@
 {{- $company := get . "company" | default "" -}}
 {{- $kc := joinPath .chezmoi.homeDir $company ".config/keychain.toml" -}}
-{{- if and (eq .chezmoi.os "darwin") (ne $company "") (stat $kc) -}}
+{{- if and (eq .chezmoi.os "darwin") (get . "work_machine") (stat $kc) -}}
 {{- $cfg := include $kc | fromToml -}}
+{{- $defaultMax := 180 -}}
+{{- if hasKey $cfg "max_age_days" -}}
+{{- $defaultMax = get $cfg "max_age_days" -}}
+{{- end -}}
 #!/bin/bash
 # Check work Keychain secrets listed in the private work config repo
 # (keychain.toml). Runs on every apply and stays quiet unless something needs
 # attention:
 #   missing            -> offer to add it
-#   no set date        -> print the command to add one
+#   no set date        -> explain how to add the metadata
 #   near/over max age  -> warn, then offer to store a rotated value
 # Each item's Keychain comment holds the date it was set: set:YYYY-MM-DD
 set -uo pipefail
-today="$(date +%Y-%m-%d)"
+today="$(date -u +%Y-%m-%d)"
+now="$(date -u -j -f '%Y-%m-%d %H:%M:%S' "$today 00:00:00" +%s)" || exit 1
 
 ask() { # <question> -> 0 if yes
   local a=""
-  [ -r /dev/tty ] || return 1
+  if ! (: </dev/tty) 2>/dev/null; then return 1; fi
   read -r -p "  $1 [y/N] " a </dev/tty || return 1
   [[ "$a" =~ ^[Yy] ]]
 }
 
 store() { # <service>
   echo "  Paste the value when prompted (input is hidden)."
-  security add-generic-password -U -a "$USER" -s "$1" -j "set:$today" -w </dev/tty \
-    && echo "  Stored with set:$today. Restart Kiro (and open a new terminal) to pick it up."
+  if ! security add-generic-password -U -a "$USER" -s "$1" -j "set:$today" -w </dev/tty; then
+    echo "Keychain: failed to store '$1'." >&2
+    return 1
+  fi
+  echo "  Stored with set:$today. Restart Kiro (and open a new terminal) to pick it up."
 }
 
 check() { # <service> <env> <max_age_days> <note>
-  local svc="$1" env="$2" max="$3" note="$4" attrs set age
-  if ! attrs="$(security find-generic-password -s "$svc" 2>/dev/null)"; then
+  local svc="$1" env="$2" max="$3" note="$4" attrs set age status epoch normalized
+  if [[ ! "$max" =~ ^[0-9]{1,6}$ ]] || (( 10#$max == 0 )); then
+    echo "Keychain: invalid max_age_days for '$svc': $max." >&2
+    return 1
+  fi
+  max=$((10#$max))
+  if attrs="$(security find-generic-password -a "$USER" -s "$svc" 2>/dev/null)"; then
+    :
+  else
+    status=$?
+    if [ "$status" -ne 44 ]; then
+      echo "Keychain: lookup failed for '$svc' (exit $status)." >&2
+      return 1
+    fi
     echo "Keychain: '$svc' is missing ($note, exported as $env)."
-    ask "Add it now?" && store "$svc"
+    if ask "Add it now?"; then store "$svc" || return 1; fi
     return 0
   fi
   set="$(sed -n 's/.*"icmt"<blob>="set:\([0-9-]*\)".*/\1/p' <<<"$attrs")"
   if [ -z "$set" ]; then
-    echo "Keychain: '$svc' has no set date. Add one with:"
-    echo "  security add-generic-password -U -a \"\$USER\" -s $svc -j set:YYYY-MM-DD -w"
+    echo "Keychain: '$svc' has no set date. Set its comment to set:YYYY-MM-DD in Keychain Access."
     return 0
   fi
-  age=$(( ( $(date +%s) - $(date -j -f %Y-%m-%d "$set" +%s) ) / 86400 ))
+  if ! normalized="$(date -u -j -f '%Y-%m-%d %H:%M:%S' "$set 00:00:00" '+%Y-%m-%d' 2>/dev/null)" || [ "$normalized" != "$set" ]; then
+    echo "Keychain: '$svc' has an invalid set date: $set." >&2
+    return 1
+  fi
+  epoch="$(date -u -j -f '%Y-%m-%d %H:%M:%S' "$set 00:00:00" +%s)" || return 1
+  if [ "$epoch" -gt "$now" ]; then
+    echo "Keychain: '$svc' has a future set date: $set." >&2
+    return 1
+  fi
+  age=$(( (now - epoch) / 86400 ))
   if [ "$age" -ge "$max" ]; then
     echo "Keychain: '$svc' was set $set ($age days ago, max $max). Rotate it at the source, then store the new value."
-    ask "Store a new value now?" && store "$svc"
+    if ask "Store a new value now?"; then store "$svc" || return 1; fi
   elif [ "$age" -ge $(( max - 14 )) ]; then
     echo "Keychain: '$svc' reaches its $max-day limit in $(( max - age )) days ($note)."
   fi
   return 0
 }
 
+failed=0
 {{ range $cfg.items -}}
-check {{ .service | quote }} {{ .env | quote }} {{ get . "max_age_days" | default (get $cfg "max_age_days" | default 180) }} {{ get . "note" | default .service | quote }}
+{{- $max := $defaultMax -}}
+{{- if hasKey . "max_age_days" -}}
+{{- $max = get . "max_age_days" -}}
+{{- end -}}
+check {{ .service | quote }} {{ .env | quote }} {{ $max | quote }} {{ get . "note" | default .service | quote }} || failed=1
 {{ end -}}
+exit "$failed"
 {{ end -}}

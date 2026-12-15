@@ -1,5 +1,13 @@
 {
   "chat.viewSessions.orientation": "stacked",
+  "chat.tools.terminal.autoApprove": {
+    "/^pwd$/": true,
+    "/^whoami$/": true,
+    "/^git status$/": true,
+    "/^git status --short$/": true,
+    "/^git branch --show-current$/": true,
+    "/^git rev-parse --show-toplevel$/": true,
+  },
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "editor.fontFamily": "'SauceCodePro Nerd Font', 'Courier New', monospace",
   "editor.formatOnSave": true,
@@ -22,7 +30,6 @@
   "github.copilot.nextEditSuggestions.enabled": true,
   "go.toolsManagement.autoUpdate": true,
   "js/ts.updateImportsOnFileMove.enabled": "always",
-  "mdb.mcp.server": "autoStartDisabled",
   "prettier.resolveGlobalModules": true,
   "security.workspace.trust.untrustedFiles": "open",
   "terminal.integrated.defaultProfile.linux": "zsh",

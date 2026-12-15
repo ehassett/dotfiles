@@ -12,6 +12,7 @@ My dotfiles configured with [chezmoi](https://www.chezmoi.io).
   - [Persistent Source](#persistent-source)
   - [One-shot](#one-shot)
   - [Other](#other)
+  - [Editor extensions](#editor-extensions)
 
 # Contributing
 
@@ -61,3 +62,11 @@ sh -c "$(curl -fsLS get.chezmoi.io)" -- init --one-shot --depth 1 --apply ehasse
 ## Other
 
 For alternative install options and init flags, refer to the [chezmoi docs](https://www.chezmoi.io/install/).
+
+## Editor extensions
+
+Manage shared, personal-only, and work-only extensions in
+[`.chezmoidata/ide-extensions.toml`](.chezmoidata/ide-extensions.toml). On macOS,
+`chezmoi apply` installs missing shared and personal extensions in VS Code, or
+shared and work extensions in Kiro when `work_machine` is enabled. It retries
+failed installations on the next apply and does not uninstall extensions.

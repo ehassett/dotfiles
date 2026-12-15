@@ -1,4 +1,4 @@
-{{- if and (eq .chezmoi.os "darwin") (ne (get . "company" | default "") "") -}}
+{{- if and (eq .chezmoi.os "darwin") (get . "work_machine") -}}
 #!/bin/bash
 # Sync and link the private work config repo on work machines. Runs on every
 # apply and stays quiet unless it changes something.
@@ -7,12 +7,11 @@
 # - Pull: fast-forward only, and only when the working tree is clean, so local
 #   work is never touched. Pulled changes to files chezmoi reads (e.g. the
 #   Keychain list) take effect on the next apply.
-# - Anything already at a link path is moved to /tmp before linking.
+# - Existing paths are left untouched and reported as conflicts.
 set -euo pipefail
 
 WORK="$HOME/{{ .company }}"
 REPO="$WORK/.config"
-BACKUP="/tmp/kiro-config-backup-$(date +%Y%m%d-%H%M%S)"
 
 if [ ! -d "$REPO/.git" ]; then
   echo "Work config: $REPO is missing. Run chezmoi init to clone it (needs work_config_repo set)."
@@ -41,13 +40,11 @@ link() { # <target> <link path>
   if [ -L "$path" ] && [ "$(readlink "$path")" = "$target" ]; then
     return 0
   fi
-  mkdir -p "$(dirname "$path")"
   if [ -e "$path" ] || [ -L "$path" ]; then
-    mkdir -p "$BACKUP"
-    local name="${path#"$HOME"/}"
-    mv "$path" "$BACKUP/${name//\//_}"
-    echo "Moved existing $path to $BACKUP/"
+    echo "Work config: $path already exists; move it before linking to $target." >&2
+    return 1
   fi
+  mkdir -p "$(dirname "$path")"
   ln -s "$target" "$path"
   echo "Linked $path -> $target"
 }
