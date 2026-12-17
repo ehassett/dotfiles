@@ -80,7 +80,7 @@ alias ud="brew upgrade"
 alias ud="sudo apt-get update && sudo apt-get upgrade -y"
 {{- end }}
 alias commit='git commit --date="$(date -u)"'
-alias githome='current_branch=$(gb --show-current); gco main && gl && gb -d $current_branch'
+alias githome='default_branch=$(git symbolic-ref refs/remotes/origin/HEAD | sed "s@^refs/remotes/origin/@@") current_branch=$(git branch --show-current); gco $default_branch && gl && gb -d $current_branch'
 
 {{- if eq .chezmoi.os "darwin" }}
 
