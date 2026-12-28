@@ -36,7 +36,7 @@ casks = [
 asdf = [
   { name = "golang", version = "1.26.12" },
   { name = "nodejs", version = "26.15.1" },
-  { name = "opentofu", version = "1.13.13" },
+  { name = "opentofu", version = "1.13.14" },
   { name = "terraform", version = "1.5.7" },
   { name = "opa", version = "1.23.3" },
 ]

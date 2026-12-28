@@ -1,0 +1,4 @@
+# Global git ignore (read by git from ~/.config/git/ignore).
+
+# Agent task reports, scratch files and branch backups. Local only, never committed.
+.agents/
